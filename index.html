@@ -2013,7 +2013,8 @@ function vDishes(){
 /* ---------- Sheets ---------- */
 let sheetCtx=null;
 function openSheet(html){$("sheetBody").innerHTML=html;$("sheet").hidden=false;}
-function closeSheet(){$("sheet").hidden=true;sheetCtx=null;}
+/* Closing the sheet ends every sheet's state (dish builder BLD, own dish QO, list draft), so nothing half-edited is left behind by the plain close button. */
+function closeSheet(){$("sheet").hidden=true;sheetCtx=null;BLD=null;QO=null;listDraft=null;}
 function dishInfo(d){const u=d.parts?d.parts.map(r=>r.q+' '+(UNITS[r.u]||r.u).replace(/ \(.*\)/,'')+' '+r.f).join(', '):useLine(d);return '<h2>'+esc(d.name)+'</h2><p class="hint">Per serving: about '+kcal(d)+' kcal · '+prot(d)+' g protein</p><p class="note">'+esc(d.note||"")+'</p>'+(u?'<p class="use">'+esc(u)+'</p>':'');}
 function ingKey(n){return String(n).toLowerCase().replace(/\(.*?\)/g,"").replace(/\b(large|small|fresh|whole)\b/g,"").trim();}
 function mainIngs(d){return d.ing.filter(x=>x.c!=="P"&&x.q&&!/^(onion|tomato|garlic|ginger|green chilli|salt|curd|milk|atta|rice|basmati rice)$/.test(ingKey(x.n))).map(x=>x.n).slice(0,5);}
@@ -2111,11 +2112,14 @@ function copy(text,btn){
   const ok=()=>{const o=btn.textContent;btn.textContent="Copied";setTimeout(()=>{btn.textContent=o;},1400);};
   try{navigator.clipboard.writeText(text).then(ok).catch(()=>textSheet(text));}catch(e){textSheet(text);}
 }
-let armed=null;
+/* Two-tap confirm: one button at a time is "armed" for 3 s. Arming another button first gives the old one its label back. */
+let armed=null,armedLabel="";
+function disarm(){if(armed&&armed.isConnected)armed.textContent=armedLabel;armed=null;}
 function twoTap(btn,fn,msg){
   if(armed===btn){armed=null;fn();return;}
-  armed=btn;const o=btn.textContent;btn.textContent=msg||"Tap again to replace this week's menu";
-  setTimeout(()=>{if(armed===btn){armed=null;if(btn.isConnected)btn.textContent=o;}},3000);
+  disarm();
+  armed=btn;armedLabel=btn.textContent;btn.textContent=msg||"Tap again to replace this week's menu";
+  setTimeout(()=>{if(armed===btn)disarm();},3000);
 }
 
 /* ---------- New ideas from Claude ---------- */
